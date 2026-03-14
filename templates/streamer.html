@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Streamer Assist | Premium Editor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent: #ff0055;
+            --accent-gradient: linear-gradient(135deg, #ff0055 0%, #ff6b00 100%);
+            --text: #ffffff;
+            --text-dim: rgba(255, 255, 255, 0.5);
+            --sidebar-width: 400px;
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(255, 0, 85, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 100% 100%, rgba(255, 107, 0, 0.1) 0%, transparent 40%);
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .brand {
+            padding: 2.5rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-mark {
+            width: 32px;
+            height: 32px;
+            background: var(--accent-gradient);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(255, 0, 85, 0.4);
+        }
+
+        .brand h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-content {
+            flex: 1;
+            padding: 0 2rem;
+            overflow-y: auto;
+        }
+
+        .panel-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            transition: transform 0.3s ease;
+        }
+
+        .panel-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 0, 85, 0.3);
+        }
+
+        .card-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 1.2rem;
+            display: block;
+        }
+
+        /* Upload Area */
+        .upload-zone {
+            height: 120px;
+            border: 2px dashed var(--glass-border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            gap: 10px;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent);
+            background: rgba(255, 0, 85, 0.05);
+        }
+
+        .upload-zone span {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+        }
+
+        /* Main Content */
+        .main-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #000;
+            position: relative;
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #1a1a1e 0%, #000 100%);
+            overflow: hidden;
+        }
+
+        #preview-img {
+            max-width: 90%;
+            max-height: 85%;
+            border-radius: 4px;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+            z-index: 1;
+        }
+
+        /* Highlight Timeline */
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .event {
+            padding: 1rem;
+            background: rgba(255,255,255,0.02);
+            border-radius: 12px;
+            border-left: 3px solid #333;
+            transition: all 0.2s ease;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .event.highlight {
+            border-left-color: var(--accent);
+            background: rgba(255, 0, 85, 0.05);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .event-type {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .event-desc {
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        /* Actions */
+        .btn-primary {
+            width: 100%;
+            padding: 1.2rem;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 0, 85, 0.3);
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(255, 0, 85, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        /* Loading Spinner */
+        .loader {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Stats */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.03);
+            padding: 15px 10px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-num { font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+        .stat-txt { font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase; }
+
+        #empty-hint {
+            position: absolute;
+            color: #222;
+            font-size: 5vw;
+            font-weight: 800;
+            user-select: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo-mark">A</div>
+            <h1>STREAMER ASSIST</h1>
+        </div>
+
+        <div class="nav-content">
+            <div class="panel-card">
+                <span class="card-label">Media Source</span>
+                <div class="upload-zone" id="drop-zone">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    <span>Drop Frame here</span>
+                    <input type="file" id="file-input" style="display: none;" accept="image/*">
+                </div>
+                <div id="file-info" style="margin-top: 10px; font-size: 0.8rem; color: var(--accent); text-align: center;"></div>
+                <button class="btn-primary" id="analyze-btn">
+                    <span id="btn-text">RUN ANALYSIS</span>
+                    <div class="loader" id="btn-loader"></div>
+                </button>
+            </div>
+
+            <div class="panel-card" style="flex: 1; display: flex; flex-direction: column;">
+                <span class="card-label">Edit Points</span>
+                <div id="timeline" class="timeline">
+                    <div style="color: var(--text-dim); font-size: 0.85rem; text-align: center; padding: 40px 0;">
+                        No analysis data. Upload a frame to start extraction.
+                    </div>
+                </div>
+
+                <div class="stats-row" id="stats-row" style="display: none;">
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-p">0</div>
+                        <div class="stat-txt">Persons</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-o">0</div>
+                        <div class="stat-txt">Objects</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-t">0</div>
+                        <div class="stat-txt">Text</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-stage">
+        <div class="canvas-container">
+            <div id="empty-hint">MASTERING CONTENT</div>
+            <img id="preview-img" src="" style="display: none;">
+        </div>
+    </main>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+        const previewImg = document.getElementById('preview-img');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const timeline = document.getElementById('timeline');
+        const fileInfo = document.getElementById('file-info');
+        const btnText = document.getElementById('btn-text');
+        const btnLoader = document.getElementById('btn-loader');
+        const emptyHint = document.getElementById('empty-hint');
+
+        let currentFile = null;
+
+        dropZone.onclick = () => fileInput.click();
+
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                currentFile = file;
+                fileInfo.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = (re) => {
+                    previewImg.src = re.target.result;
+                    previewImg.style.display = 'block';
+                    emptyHint.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        analyzeBtn.onclick = async () => {
+            if (!currentFile) return alert('Please select a frame first.');
+
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'inline-block';
+            analyzeBtn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', currentFile);
+
+            try {
+                const res = await fetch('/api/streamer-assist', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                renderTimeline(data);
+            } catch (err) {
+                console.error(err);
+                alert('Analysis failed.');
+            } finally {
+                btnText.style.display = 'inline';
+                btnLoader.style.display = 'none';
+                analyzeBtn.disabled = false;
+            }
+        };
+
+        function renderTimeline(data) {
+            timeline.innerHTML = '';
+            
+            if (data.summary.length === 0) {
+                timeline.innerHTML = '<div style="color: var(--text-dim); text-align: center; padding: 20px;">No significant points found.</div>';
+            }
+
+            data.summary.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'event' + (item.type === '하이라이트' ? ' highlight' : '');
+                div.style.animationDelay = `${index * 0.1}s`;
+                div.innerHTML = `
+                    <div class="event-type">${item.type}</div>
+                    <div class="event-desc">${item.desc}</div>
+                `;
+                timeline.appendChild(div);
+            });
+
+            document.getElementById('stats-row').style.display = 'grid';
+            document.getElementById('stat-p').textContent = data.stats.persons;
+            document.getElementById('stat-o').textContent = data.stats.objects;
+            document.getElementById('stat-t').textContent = data.stats.texts;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>객체 탐지 AI (Object Detection)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at top right, rgba(59, 130, 246, 0.15), transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.15), transparent 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            padding: 2rem 0;
+            text-align: center;
+        }
+
+        h1 {
+            font-weight: 700;
+            font-size: 2.5rem;
+            margin: 0;
+            background: linear-gradient(90deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            width: 90%;
+            max-width: 1200px;
+            margin-bottom: 3rem;
+        }
+
+        @media (min-width: 900px) {
+            .container {
+                flex-direction: row;
+                align-items: flex-start;
+            }
+        }
+
+        .control-panel {
+            flex: 1;
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .display-panel {
+            flex: 2;
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .file-upload-wrapper {
+            position: relative;
+            width: 100%;
+            height: 150px;
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .file-upload-wrapper:hover {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--accent);
+        }
+
+        .upload-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .file-name {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #60a5fa;
+            word-break: break-all;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+        }
+
+        .range-value {
+            float: right;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 1rem;
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background: #475569;
+            cursor: not-allowed;
+        }
+
+        /* Image Display Area */
+        #image-container {
+            position: relative;
+            max-width: 100%;
+            display: inline-block;
+        }
+
+        #preview-img {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 8px;
+            display: block;
+        }
+
+        /* Canvas explicitly positioned over the image */
+        #overlay-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none; /* Let mouse events pass through */
+        }
+
+        .empty-state {
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* Loader */
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            border-top: 3px solid var(--accent);
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results-info {
+            margin-top: 1.5rem;
+            width: 100%;
+        }
+
+        .badge {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>객체 탐지 AI</h1>
+        <p class="subtitle">Faster R-CNN 모델을 활용한 실시간 이미지 분석</p>
+    </header>
+
+    <div class="container">
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <form id="detect-form">
+                <div class="form-group">
+                    <label>이미지 업로드</label>
+                    <div class="file-upload-wrapper">
+                        <div class="upload-icon">📁</div>
+                        <div class="upload-text">클릭하거나 이미지를 끌어다 놓으세요</div>
+                        <input type="file" id="image-input" accept="image/*" required>
+                    </div>
+                    <div id="file-name" class="file-name"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>신뢰도 임계값 (Confidence Threshold) <span id="conf-val" class="range-value">50%</span></label>
+                    <input type="range" id="conf-threshold" min="0" max="100" value="50">
+                </div>
+
+                <button type="submit" id="submit-btn">탐지 시작 (Run Detection)</button>
+            </form>
+
+            <div class="results-info" id="results-info" style="display: none;">
+                <div class="badge" id="obj-count">탐지된 객체: 0개</div>
+                <div style="font-size: 0.9rem; color: var(--text-muted); max-height: 200px; overflow-y: auto;" id="result-list">
+                    <!-- 탐지 목록 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Display Panel -->
+        <div class="display-panel">
+            <div id="empty-state" class="empty-state">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🖼️</div>
+                <p>결과가 이곳에 표시됩니다.</p>
+            </div>
+            
+            <div id="image-container" style="display: none;">
+                <img id="preview-img" alt="Uploaded Image">
+                <canvas id="overlay-canvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('image-input');
+        const fileNameDiv = document.getElementById('file-name');
+        const confThreshold = document.getElementById('conf-threshold');
+        const confVal = document.getElementById('conf-val');
+        const form = document.getElementById('detect-form');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        const emptyState = document.getElementById('empty-state');
+        const imageContainer = document.getElementById('image-container');
+        const previewImg = document.getElementById('preview-img');
+        const overlayCanvas = document.getElementById('overlay-canvas');
+        const ctx = overlayCanvas.getContext('2d');
+        
+        const resultsInfo = document.getElementById('results-info');
+        const objCount = document.getElementById('obj-count');
+        const resultList = document.getElementById('result-list');
+
+        let currentImageFile = null;
+
+        // Update threshold value display
+        confThreshold.addEventListener('input', (e) => {
+            confVal.textContent = e.target.value + '%';
+        });
+
+        // Handle image selection/preview
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                currentImageFile = file;
+                fileNameDiv.textContent = file.name;
+                
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    previewImg.src = event.target.result;
+                    previewImg.onload = () => {
+                        emptyState.style.display = 'none';
+                        imageContainer.style.display = 'inline-block';
+                        resultsInfo.style.display = 'none';
+                        // clear canvas for new image
+                        updateCanvasSize();
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Sync canvas size to image size
+        function updateCanvasSize() {
+            overlayCanvas.width = previewImg.width;
+            overlayCanvas.height = previewImg.height;
+            ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+        }
+
+        window.addEventListener('resize', () => {
+            if(imageContainer.style.display !== 'none') {
+                // Must preserve drawing if resized, but for simplicity we just clear or redraw.
+                // In a robust app, we'd save results and redraw.
+                updateCanvasSize(); 
+            }
+        });
+
+        // Helper to generate distinct colors for classes based on string hash
+        function getColorForClass(className) {
+            let hash = 0;
+            for (let i = 0; i < className.length; i++) {
+                hash = className.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const h = Math.abs(hash) % 360;
+            return `hsl(${h}, 80%, 65%)`; // Bright pastel colors
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentImageFile) return alert("이미지를 먼저 업로드해주세요.");
+
+            const confValueFloat = parseInt(confThreshold.value) / 100.0;
+            
+            const formData = new FormData();
+            formData.append('file', currentImageFile);
+            formData.append('confidence_threshold', confValueFloat);
+
+            // Change button state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<div class="loader"></div> 분석 중...';
+
+            try {
+                const response = await fetch('/api/detect', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || "추론 중 오류가 발생했습니다.");
+                }
+
+                const data = await response.json();
+                drawResults(data.results);
+                
+            } catch (error) {
+                console.error(error);
+                alert(error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '탐지 시작 (Run Detection)';
+            }
+        });
+
+        function drawResults(results) {
+            updateCanvasSize();
+            
+            // Calculate scale ratio between intrinsic image size and displayed CSS size
+            const scaleX = previewImg.width / previewImg.naturalWidth;
+            const scaleY = previewImg.height / previewImg.naturalHeight;
+
+            resultsInfo.style.display = 'block';
+            objCount.textContent = `탐지된 객체: ${results.length}개`;
+            resultList.innerHTML = '';
+
+            results.forEach(res => {
+                const [x1, y1, x2, y2] = res.box;
+                
+                // Scale coordinates
+                const sx1 = x1 * scaleX;
+                const sy1 = y1 * scaleY;
+                const sx2 = x2 * scaleX;
+                const sy2 = y2 * scaleY;
+                const w = sx2 - sx1;
+                const h = sy2 - sy1;
+
+                const color = getColorForClass(res.class);
+
+                // Draw Box
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(sx1, sy1, w, h, 4);
+                ctx.stroke();
+
+                // Draw Label Background
+                const labelText = `${res.class} ${res.confidence}%`;
+                ctx.font = '600 14px Inter, sans-serif';
+                const textMetrics = ctx.measureText(labelText);
+                const textWidth = textMetrics.width;
+                const textHeight = 14; 
+                
+                const boxPad = 4;
+                ctx.fillStyle = color;
+                
+                // Ensure label doesn't go off top screen
+                let labelY = sy1 - textHeight - (boxPad*2);
+                if (labelY < 0) labelY = sy1;
+
+                ctx.beginPath();
+                ctx.roundRect(sx1, labelY, textWidth + (boxPad*2), textHeight + (boxPad*2), [4, 4, 0, 0]);
+                ctx.fill();
+
+                // Draw Text
+                ctx.fillStyle = '#000000'; // Dark text for contrast against pastel background
+                ctx.textBaseline = 'top';
+                ctx.fillText(labelText, sx1 + boxPad, labelY + boxPad);
+
+                // Add to list UI
+                const item = document.createElement('div');
+                item.style.display = 'flex';
+                item.style.justifyContent = 'space-between';
+                item.style.padding = '0.5rem 0';
+                item.style.borderBottom = '1px solid var(--border-color)';
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.innerHTML = `<span style="display:inline-block;width:10px;height:10px;background:${color};border-radius:50%;margin-right:8px;"></span>${res.class}`;
+                
+                const confSpan = document.createElement('span');
+                confSpan.textContent = `${res.confidence}%`;
+
+                item.appendChild(nameSpan);
+                item.appendChild(confSpan);
+                resultList.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
